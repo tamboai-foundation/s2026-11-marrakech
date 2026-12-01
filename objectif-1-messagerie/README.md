@@ -17,3 +17,4 @@ Le détail et l'état de vos tâches sont sur le site Foundation, dans « Mes t�
 - Introduction à la cryptographie
 
 - Test Git : Fabien Brou
+-test Git : Oumar DIALLO
