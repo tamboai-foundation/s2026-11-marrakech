@@ -11,7 +11,8 @@
     "sync:core": "node scripts/sync-core.mjs",
     "test:account-core": "node scripts/test-account-core.mjs",
     "test:messaging-core": "node scripts/test-messaging-core.mjs",
-    "test:post-core": "node scripts/test-post-core.mjs"
+    "test:post-core": "node scripts/test-post-core.mjs",
+    "test:video-bridge": "node scripts/test-video-bridge.mjs"
   },
   "dependencies": {
     "@js-joda/core": "3.2.0",
