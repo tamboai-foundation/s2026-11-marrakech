@@ -2,7 +2,7 @@
 
 Ce dossier contient les modèles TModeler du core NGoma. Ils décrivent les données persistées et les références entre elles; les opérations de création, de lecture, de modification et de suppression doivent être portées par les services du core.
 
-Les sept modèles métier présentés ici couvrent les comptes, les conversations, les messages et leurs médias. `Note` est un modèle d’exemple indépendant de la messagerie.
+Les modèles métier présentés ici couvrent les comptes, les conversations, les messages, leurs médias et les publications vidéo. `Note` est un modèle d’exemple indépendant de la messagerie.
 
 ## Vue d’ensemble
 
@@ -15,6 +15,10 @@ Les sept modèles métier présentés ici couvrent les comptes, les conversation
 | [`MessageReaction`](./MessageReaction.kt) | Enregistre la réaction d’un utilisateur à un message. |
 | [`Media`](./Media.kt) | Décrit un fichier média appartenant à un utilisateur. |
 | [`MessageAttachment`](./MessageAttachment.kt) | Associe un média à un message et définit sa position dans ce message. |
+| [`Post`](./Post.kt) | Représente une publication avec une légende et un média facultatif. |
+| [`PostLike`](./PostLike.kt) | Enregistre le like d’un utilisateur sur une publication. |
+| [`PostComment`](./PostComment.kt) | Représente un commentaire ou une réponse à une publication. |
+| [`PostCommentLike`](./PostCommentLike.kt) | Enregistre le like d’un utilisateur sur un commentaire. |
 | [`Note`](./Note.kt) | Modèle de démonstration TModeler avec un titre et un contenu; il n’est pas relié aux entités de messagerie. |
 
 ## Modèles métier
@@ -115,6 +119,53 @@ Chaque `MessageAttachment` relie **un message à un média**. Pour joindre plusi
 | `media` | `ModelField<Media>` | Média associé. |
 | `position` | `IntField` | Position du média dans la liste des pièces jointes. |
 
+### `Post`
+
+Une `Post` représente une publication du fil. Elle appartient à un auteur et peut référencer un média existant; une publication sans fichier reste possible.
+
+| Champ | Type TModeler | Utilisation |
+|---|---|---|
+| `author` | `ModelField<User>` | Utilisateur qui a créé la publication. |
+| `media` | `ModelField<Media>` nullable | Média associé; facultatif pour permettre une publication avec légende seule. |
+| `caption` | `TextField` | Légende de la publication, vide par défaut. |
+| `createdAt` | `TimeField` | Date de création, à renseigner dans le service. |
+| `editedAt` | `TimeField` nullable | Date de dernière modification de la publication. |
+| `deletedAt` | `TimeField` nullable | Date de suppression logique. |
+
+### `PostLike`
+
+Chaque `PostLike` relie un utilisateur à une publication. Le service devra empêcher plusieurs likes actifs pour la même paire publication/utilisateur.
+
+| Champ | Type TModeler | Utilisation |
+|---|---|---|
+| `post` | `ModelField<Post>` | Publication aimée. |
+| `user` | `ModelField<User>` | Utilisateur qui a aimé la publication. |
+| `createdAt` | `TimeField` | Date de création du like. |
+
+### `PostComment`
+
+Un `PostComment` appartient à une publication. `parent` est facultatif et permet de représenter une réponse à un autre commentaire de cette publication.
+
+| Champ | Type TModeler | Utilisation |
+|---|---|---|
+| `post` | `ModelField<Post>` | Publication commentée. |
+| `author` | `ModelField<User>` | Auteur du commentaire. |
+| `text` | `TextField` | Texte du commentaire, vide par défaut. |
+| `parent` | `ModelField<PostComment>` nullable | Commentaire auquel cette réponse répond. |
+| `createdAt` | `TimeField` | Date de création du commentaire. |
+| `editedAt` | `TimeField` nullable | Date de dernière modification. |
+| `deletedAt` | `TimeField` nullable | Date de suppression logique. |
+
+### `PostCommentLike`
+
+Chaque `PostCommentLike` relie un utilisateur à un commentaire. Le service devra assurer l’unicité logique de cette paire.
+
+| Champ | Type TModeler | Utilisation |
+|---|---|---|
+| `comment` | `ModelField<PostComment>` | Commentaire aimé. |
+| `user` | `ModelField<User>` | Utilisateur qui a aimé le commentaire. |
+| `createdAt` | `TimeField` | Date de création du like. |
+
 ## Relations entre les modèles
 
 - `User` ↔ `Conversation` : plusieurs-à-plusieurs via `ConversationMember`.
@@ -125,6 +176,10 @@ Chaque `MessageAttachment` relie **un message à un média**. Pour joindre plusi
 - `User` → `Media` : un utilisateur peut posséder plusieurs médias.
 - `Message` ↔ `Media` : un message peut être liée à plusieurs médias via `MessageAttachment`; chaque ligne associe un média à un message et porte sa position.
 - `User` → `Conversation` (créateur) : `Conversation.createdBy` référence l’utilisateur qui a créé la conversation.
+- `User` → `Post` : chaque publication référence son auteur et peut référencer un `Media`.
+- `Post` → `PostLike` : une publication peut avoir plusieurs likes, chacun lié à un utilisateur.
+- `Post` → `PostComment` : une publication peut avoir plusieurs commentaires; un commentaire peut référencer un commentaire parent.
+- `PostComment` → `PostCommentLike` : un commentaire peut avoir plusieurs likes, chacun lié à un utilisateur.
 
 ## Sécurité et limites à garder en tête
 
