@@ -8,6 +8,7 @@ import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.services.ConversationService
 import ai.tambo.foundation.ngoma.services.MediaService
 import ai.tambo.foundation.ngoma.services.MessageService
+import ai.tambo.foundation.ngoma.services.PostService
 import ai.tambo.foundation.ngoma.services.UserService
 import ai.tambo.tmodeler.ms.ext.filter
 import ai.tambo.tmodeler.ms.ext.lazy
@@ -237,6 +238,73 @@ fun ngomaDeleteMessage(messageId: Double, authorId: Double): Double =
 @JsName("ngomaToggleMessageReaction")
 fun ngomaToggleMessageReaction(messageId: Double, userId: Double, emoji: String): Double =
     startOperation { JsonPrimitive(MessageService.toggleReaction(messageId.toLong(), userId.toLong(), emoji)) }
+
+@JsExport
+@JsName("ngomaPosts")
+fun ngomaPosts(viewerId: Double): Double =
+    startOperation { JsonPrimitive(PostService.posts(viewerId.toLong())) }
+
+@JsExport
+@JsName("ngomaUserPosts")
+fun ngomaUserPosts(userId: Double, viewerId: Double): Double =
+    startOperation { JsonPrimitive(PostService.userPosts(userId.toLong(), viewerId.toLong())) }
+
+@JsExport
+@JsName("ngomaPublishPost")
+fun ngomaPublishPost(authorId: Double, caption: String): Double =
+    startOperation { JsonPrimitive(PostService.publish(authorId.toLong(), caption)) }
+
+@JsExport
+@JsName("ngomaPublishPostWithMedia")
+fun ngomaPublishPostWithMedia(
+    authorId: Double,
+    caption: String,
+    filename: String,
+    mimeType: String,
+    bytesJson: String,
+): Double = startOperation {
+    JsonPrimitive(PostService.publish(authorId.toLong(), caption, filename, mimeType, bytesJson))
+}
+
+@JsExport
+@JsName("ngomaEditPost")
+fun ngomaEditPost(postId: Double, authorId: Double, caption: String): Double =
+    startOperation { JsonPrimitive(PostService.edit(postId.toLong(), authorId.toLong(), caption)) }
+
+@JsExport
+@JsName("ngomaDeletePost")
+fun ngomaDeletePost(postId: Double, authorId: Double): Double =
+    startOperation { JsonPrimitive(PostService.delete(postId.toLong(), authorId.toLong())) }
+
+@JsExport
+@JsName("ngomaTogglePostLike")
+fun ngomaTogglePostLike(postId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(PostService.toggleLike(postId.toLong(), userId.toLong())) }
+
+@JsExport
+@JsName("ngomaPostComments")
+fun ngomaPostComments(postId: Double, viewerId: Double): Double =
+    startOperation { JsonPrimitive(PostService.comments(postId.toLong(), viewerId.toLong())) }
+
+@JsExport
+@JsName("ngomaAddPostComment")
+fun ngomaAddPostComment(postId: Double, authorId: Double, text: String, parentId: Double): Double =
+    startOperation { JsonPrimitive(PostService.addComment(postId.toLong(), authorId.toLong(), text, parentId.toLong())) }
+
+@JsExport
+@JsName("ngomaEditPostComment")
+fun ngomaEditPostComment(commentId: Double, authorId: Double, text: String): Double =
+    startOperation { JsonPrimitive(PostService.editComment(commentId.toLong(), authorId.toLong(), text)) }
+
+@JsExport
+@JsName("ngomaDeletePostComment")
+fun ngomaDeletePostComment(commentId: Double, authorId: Double): Double =
+    startOperation { JsonPrimitive(PostService.deleteComment(commentId.toLong(), authorId.toLong())) }
+
+@JsExport
+@JsName("ngomaTogglePostCommentLike")
+fun ngomaTogglePostCommentLike(commentId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(PostService.toggleCommentLike(commentId.toLong(), userId.toLong())) }
 
 @JsExport
 @JsName("ngomaOperationResult")

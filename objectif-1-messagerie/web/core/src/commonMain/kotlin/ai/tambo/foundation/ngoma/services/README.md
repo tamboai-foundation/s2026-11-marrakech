@@ -9,7 +9,8 @@ Ce dossier contient les services métier qui lisent et modifient les modèles TM
 | [`UserService`](./UserService.kt) | Créer, authentifier, consulter, modifier et supprimer les comptes. |
 | [`ConversationService`](./ConversationService.kt) | Créer et consulter les conversations, gérer les membres, les préférences et la suppression. |
 | [`MessageService`](./MessageService.kt) | Lire et envoyer des messages, gérer les réponses, modifications, suppressions et réactions. |
-| [`MediaService`](./MediaService.kt) | Stocker et lire le contenu des médias joints aux messages, puis nettoyer les médias orphelins. |
+| [`MediaService`](./MediaService.kt) | Stocker et lire le contenu des médias de message et de publication, puis nettoyer les médias orphelins. |
+| [`PostService`](./PostService.kt) | Publier et gérer les publications, likes, commentaires et réponses. |
 
 ## Appels depuis le navigateur
 
@@ -20,6 +21,7 @@ Les fonctions exportées suivent ces groupes :
 - **Comptes** : `ngomaCreateUser`, `ngomaAuthenticateUser`, `ngomaCredentialParameters`, `ngomaUsers`, `ngomaUser`, `ngomaUpdateUser`, `ngomaDeleteUser`.
 - **Conversations** : `ngomaCreateGroupConversation`, `ngomaCreateDirectConversation`, `ngomaAddConversationMember`, `ngomaConversations`, `ngomaConversation`, `ngomaUpdateConversationTitle`, `ngomaMarkConversationRead`, `ngomaSetConversationPreference`, `ngomaDeleteConversation`.
 - **Messages et médias** : `ngomaConversationMessages`, `ngomaSendMessage`, `ngomaSendMessageWithAttachment`, `ngomaReadMedia`, `ngomaEditMessage`, `ngomaDeleteMessage`, `ngomaToggleMessageReaction`.
+- **Publications** : `ngomaPosts`, `ngomaUserPosts`, `ngomaPublishPost`, `ngomaPublishPostWithMedia`, `ngomaEditPost`, `ngomaDeletePost`, `ngomaTogglePostLike`, `ngomaPostComments`, `ngomaAddPostComment`, `ngomaEditPostComment`, `ngomaDeletePostComment`, `ngomaTogglePostCommentLike`.
 
 Les méthodes publiques des services sont `suspend` et utilisent `TGate.dataResult` pour exécuter les accès TModeler. Les résultats d’écriture sont généralement des booléens ou des identifiants (`0` indique un échec pour les créations); les listes et objets sont sérialisés en JSON. Selon l’opération, une erreur ou une absence de droit renvoie une valeur vide, `false`, `0`, `[]` ou une valeur par défaut plutôt qu’une exception destinée à l’interface.
 
@@ -67,9 +69,23 @@ Les messages sont sérialisés avec leurs identifiants, leur texte, leur date en
 ## `MediaService`
 
 - `create(...)` est une opération interne appelée par `MessageService.sendWithAttachment`. Elle crée le modèle `Media`, son `FileField` et les métadonnées du fichier; le type est déduit du MIME (`IMAGE`, `VIDEO` ou `DOCUMENT`).
-- `read(mediaId, userId)` renvoie les métadonnées et les octets en JSON uniquement si le média est joint à un message actif d’une conversation dont l’utilisateur est membre.
-- `deleteIfUnreferenced(mediaId)` supprime le modèle et le fichier seulement lorsqu’aucun `MessageAttachment` ne référence encore ce média.
+- `read(mediaId, userId)` renvoie les métadonnées et les octets en JSON si le média est joint à un message actif d’une conversation dont l’utilisateur est membre, ou à une publication active visible dans le fil.
+- `deleteIfUnreferenced(mediaId)` supprime le modèle et le fichier seulement lorsqu’aucun `MessageAttachment` ou `Post` ne référence encore ce média.
 - Les noms de fichier sont nettoyés; les octets sont validés et limités à **256 KiB**. Le stockage actuel des octets utilise le `FileField` TModeler et une entrée `localStorage` du navigateur, sous une clé dérivée du chemin du média.
+
+## `PostService`
+
+| Méthode | Comportement et contrôles |
+|---|---|
+| `posts(viewerId)` / `userPosts(userId, viewerId)` | Renvoie les publications actives par ordre chronologique inverse; les identifiants de lecteur et d’auteur doivent désigner des comptes existants. |
+| `publish(authorId, caption, filename, mimeType, bytesJson)` | Crée une publication avec une légende, un média ou les deux. Seuls les MIME `image/*` et `video/*` sont acceptés; le média suit la limite de stockage de 256 KiB. |
+| `edit(postId, authorId, caption)` / `delete(postId, authorId)` | Réserve la modification et la suppression à l’auteur. La suppression est logique, retire les likes, masque le texte des commentaires et rend le média inaccessible. |
+| `toggleLike(postId, userId)` | Bascule le like unique de l’utilisateur pour une publication active. |
+| `comments(postId, viewerId)` / `addComment(postId, authorId, text, parentId)` | Liste et crée les commentaires d’une publication active. Une réponse doit cibler un commentaire racine de la même publication; le texte est limité à 2 000 caractères. |
+| `editComment(commentId, authorId, text)` / `deleteComment(commentId, authorId)` | Autorise l’auteur du commentaire seulement; la suppression conserve un tombstone sans texte et retire ses likes. |
+| `toggleCommentLike(commentId, userId)` | Bascule le like unique d’un utilisateur pour un commentaire actif. |
+
+Les publications sérialisées incluent `mediaId` et `mediaType`; le core laisse `mediaUrl` vide. Le navigateur peut lire les octets avec `readMedia` et produire une URL locale. La suppression logique conserve la référence média dans le tombstone pour préserver l’intégrité du lien; ce fichier reste stocké localement, mais n’est plus lisible via `readMedia`.
 
 ## Sécurité et limites à garder en tête
 

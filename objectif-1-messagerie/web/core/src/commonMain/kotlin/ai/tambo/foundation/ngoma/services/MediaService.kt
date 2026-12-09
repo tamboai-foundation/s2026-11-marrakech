@@ -3,6 +3,7 @@ package ai.tambo.foundation.ngoma.services
 import ai.tambo.foundation.ngoma.models.Media
 import ai.tambo.foundation.ngoma.models.MediaType
 import ai.tambo.foundation.ngoma.models.MessageAttachment
+import ai.tambo.foundation.ngoma.models.Post
 import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.tmodeler.field.media.utils.TFile
 import ai.tambo.tmodeler.ms.ext.all
@@ -30,12 +31,15 @@ object MediaService {
     suspend fun read(mediaId: Long, userId: Long): String =
         TGate.dataResult(default = "") {
             val media = Media.tms.get(mediaId) ?: return@dataResult ""
-            val attachment = MessageAttachment.tms.all().firstOrNull { it.media_._id_ == mediaId }
-                ?: return@dataResult ""
-            val message = attachment.message_
-            if (message.deletedAt.exists() || ConversationMemberLookup.isNotMember(message.conversation_._id_, userId)) {
-                return@dataResult ""
+            if (User.tms.get(userId) == null) return@dataResult ""
+            val postReference = Post.tms.all().any {
+                it.media.exists() && it.media_._id_ == mediaId && !it.deletedAt.exists()
             }
+            val messageReference = MessageAttachment.tms.all().firstOrNull { it.media_._id_ == mediaId }
+                ?.message_?.takeIf {
+                    !it.deletedAt.exists() && !ConversationMemberLookup.isNotMember(it.conversation_._id_, userId)
+                } != null
+            if (!postReference && !messageReference) return@dataResult ""
 
             val bytes = readBytes(media) ?: return@dataResult ""
             Json.encodeToString(JsonObject.serializer(), mediaJson(media, bytes))
@@ -84,6 +88,7 @@ object MediaService {
     context(TmsScope)
     internal fun deleteIfUnreferenced(mediaId: Long) {
         if (MessageAttachment.tms.all().any { it.media_._id_ == mediaId }) return
+        if (Post.tms.all().any { it.media.exists() && it.media_._id_ == mediaId }) return
         val media = Media.tms.all().firstOrNull { it._id_ == mediaId } ?: return
         val path = media.path_.ifBlank { media.file_.path() }
         TFile(path).delete()

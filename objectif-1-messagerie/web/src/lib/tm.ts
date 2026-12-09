@@ -1,7 +1,7 @@
 // Chargement du core Kotlin/Wasm (TModeler) et adaptation des valeurs échangées avec JavaScript.
 // Le core est construit par `npm run core:build` puis copié par `npm run sync:core` dans src/core.
 import { DB_NAME } from './config'
-import type { Conversation, MediaContent, Message, User } from './types'
+import type { Conversation, MediaContent, Message, Post, PostComment, User } from './types'
 
 type NGomaCore = {
   ngomaInit(dbName: string): boolean
@@ -38,6 +38,18 @@ type NGomaCore = {
   ngomaEditMessage(messageId: number, authorId: number, text: string): number
   ngomaDeleteMessage(messageId: number, authorId: number): number
   ngomaToggleMessageReaction(messageId: number, userId: number, emoji: string): number
+  ngomaPosts(viewerId: number): number
+  ngomaUserPosts(userId: number, viewerId: number): number
+  ngomaPublishPost(authorId: number, caption: string): number
+  ngomaPublishPostWithMedia(authorId: number, caption: string, filename: string, mimeType: string, bytesJson: string): number
+  ngomaEditPost(postId: number, authorId: number, caption: string): number
+  ngomaDeletePost(postId: number, authorId: number): number
+  ngomaTogglePostLike(postId: number, userId: number): number
+  ngomaPostComments(postId: number, viewerId: number): number
+  ngomaAddPostComment(postId: number, authorId: number, text: string, parentId: number): number
+  ngomaEditPostComment(commentId: number, authorId: number, text: string): number
+  ngomaDeletePostComment(commentId: number, authorId: number): number
+  ngomaTogglePostCommentLike(commentId: number, userId: number): number
   ngomaOperationResult(id: number): string
 }
 
@@ -214,6 +226,61 @@ export function deleteMessage(messageId: number, authorId: number): Promise<bool
 
 export function toggleMessageReaction(messageId: number, userId: number, emoji: string): Promise<boolean> {
   return runOperation(() => ready().ngomaToggleMessageReaction(messageId, userId, emoji))
+}
+
+export async function posts(viewerId: number): Promise<Post[]> {
+  return JSON.parse(await runOperation<string>(() => ready().ngomaPosts(viewerId))) as Post[]
+}
+
+export async function userPosts(userId: number, viewerId: number): Promise<Post[]> {
+  return JSON.parse(await runOperation<string>(() => ready().ngomaUserPosts(userId, viewerId))) as Post[]
+}
+
+export function publishPost(authorId: number, caption: string): Promise<number> {
+  return runOperation(() => ready().ngomaPublishPost(authorId, caption))
+}
+
+export async function publishPostWithMedia(authorId: number, caption: string, file: File): Promise<number> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  return runOperation(() => ready().ngomaPublishPostWithMedia(
+    authorId,
+    caption,
+    file.name,
+    file.type,
+    JSON.stringify(Array.from(bytes)),
+  ))
+}
+
+export function editPost(postId: number, authorId: number, caption: string): Promise<boolean> {
+  return runOperation(() => ready().ngomaEditPost(postId, authorId, caption))
+}
+
+export function deletePost(postId: number, authorId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaDeletePost(postId, authorId))
+}
+
+export function togglePostLike(postId: number, userId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaTogglePostLike(postId, userId))
+}
+
+export async function postComments(postId: number, viewerId: number): Promise<PostComment[]> {
+  return JSON.parse(await runOperation<string>(() => ready().ngomaPostComments(postId, viewerId))) as PostComment[]
+}
+
+export function addPostComment(postId: number, authorId: number, text: string, parentId?: number): Promise<number> {
+  return runOperation(() => ready().ngomaAddPostComment(postId, authorId, text, parentId ?? 0))
+}
+
+export function editPostComment(commentId: number, authorId: number, text: string): Promise<boolean> {
+  return runOperation(() => ready().ngomaEditPostComment(commentId, authorId, text))
+}
+
+export function deletePostComment(commentId: number, authorId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaDeletePostComment(commentId, authorId))
+}
+
+export function togglePostCommentLike(commentId: number, userId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaTogglePostCommentLike(commentId, userId))
 }
 
 function runOperation<T>(start: () => number): Promise<T> {

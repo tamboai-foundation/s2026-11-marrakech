@@ -79,6 +79,8 @@ export type Post = {
   authorId: number
   caption: string
   mediaUrl: string
+  /** Identifiant du média TModeler quand la publication contient un fichier. */
+  mediaId?: number
   /** Type du média (`image` ou `video`) ; absent si `mediaUrl` est vide. */
   mediaType?: 'image' | 'video'
   time: number
