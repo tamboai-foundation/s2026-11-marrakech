@@ -1,4 +1,7 @@
 import type { AccountBridge, Conversation, Message, MessagingBridge, Post, PostComment, User, VideoBridge } from './types'
+import {ready} from "./tm"
+
+console.log(ready());
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const SESSION_KEY = 'ngoma_mock_user'

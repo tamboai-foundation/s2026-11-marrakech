@@ -9,21 +9,38 @@ type NGomaCore = {
   ngomaNoteCount(): number
 }
 
-let core: NGomaCore | null = null
+let core: NGomaCore | null = null;
+let initPromise: Promise<boolean> | null = null;
 
-export async function startTModeler(): Promise<boolean> {
-  try {
-    // Présent seulement après npm run sync:core : sans lui, aucune erreur, l'interface reste sur les mocks
-    const load = Object.values(import.meta.glob<{ default?: unknown }>('../core/ngoma-core-web-wasm-js.mjs'))[0]
-    if (!load) return false
-    const mod = await load()
-    const c = (mod.default ?? mod) as NGomaCore
-    if (!c.ngomaInit(DB_NAME)) return false
-    core = c
-    return true
-  } catch {
-    return false
-  }
+export function startTModeler(): Promise<boolean> {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    try {
+      const load = Object.values(
+        import.meta.glob<{ default?: unknown }>(
+          "../core/ngoma-core-web-wasm-js.mjs",
+        ),
+      )[0];
+      if (!load) return false;
+      const mod = await load();
+      const candidate = (mod.default ?? mod) as NGomaCore;
+      if (!candidate.ngomaInit(DB_NAME)) return false;
+      core = candidate;
+      return true;
+    } catch (error) {
+      console.error("Unable to load the TModeler WebAssembly core", error);
+      return false;
+    }
+  })();
+  return initPromise;
+}
+
+export function ready(): NGomaCore {
+  if (!core)
+    throw new Error(
+      "TModeler is not ready. Build and sync the Kotlin/Wasm core first.",
+    );
+  return core;
 }
 
 export function noteCount(): number | null {
