@@ -1,7 +1,7 @@
 // Chargement du core Kotlin/Wasm (TModeler) et adaptation des valeurs échangées avec JavaScript.
 // Le core est construit par `npm run core:build` puis copié par `npm run sync:core` dans src/core.
 import { DB_NAME } from './config'
-import type { User } from './types'
+import type { Conversation, Message, User } from './types'
 
 type NGomaCore = {
   ngomaInit(dbName: string): boolean
@@ -14,6 +14,20 @@ type NGomaCore = {
   ngomaUser(id: number): number
   ngomaUpdateUser(id: number, name: string, bio: string): number
   ngomaDeleteUser(id: number): number
+  ngomaCreateGroupConversation(title: string, creatorId: number): number
+  ngomaCreateDirectConversation(userId: number, otherUserId: number): number
+  ngomaAddConversationMember(conversationId: number, userId: number, actorId: number): number
+  ngomaConversations(userId: number): number
+  ngomaConversation(conversationId: number, userId: number): number
+  ngomaUpdateConversationTitle(conversationId: number, userId: number, title: string): number
+  ngomaMarkConversationRead(conversationId: number, userId: number): number
+  ngomaSetConversationPreference(conversationId: number, userId: number, preference: string, value: boolean): number
+  ngomaDeleteConversation(conversationId: number, userId: number): number
+  ngomaConversationMessages(conversationId: number, userId: number): number
+  ngomaSendMessage(conversationId: number, authorId: number, text: string, replyToId: number): number
+  ngomaEditMessage(messageId: number, authorId: number, text: string): number
+  ngomaDeleteMessage(messageId: number, authorId: number): number
+  ngomaToggleMessageReaction(messageId: number, userId: number, emoji: string): number
   ngomaOperationResult(id: number): string
 }
 
@@ -93,6 +107,75 @@ export function updateUser(id: number, name: string, bio: string): Promise<boole
 
 export function deleteUser(id: number): Promise<boolean> {
   return runOperation(() => ready().ngomaDeleteUser(id))
+}
+
+export function createGroupConversation(title: string, creatorId: number): Promise<number> {
+  return runOperation(() => ready().ngomaCreateGroupConversation(title, creatorId))
+}
+
+export function createDirectConversation(userId: number, otherUserId: number): Promise<number> {
+  return runOperation(() => ready().ngomaCreateDirectConversation(userId, otherUserId))
+}
+
+export function addConversationMember(conversationId: number, userId: number, actorId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaAddConversationMember(conversationId, userId, actorId))
+}
+
+export async function conversations(userId: number): Promise<Conversation[]> {
+  return JSON.parse(await runOperation<string>(() => ready().ngomaConversations(userId))) as Conversation[]
+}
+
+export async function conversation(conversationId: number, userId: number): Promise<Conversation | null> {
+  const result = await runOperation<string>(() => ready().ngomaConversation(conversationId, userId))
+  return result ? JSON.parse(result) as Conversation : null
+}
+
+export function updateConversationTitle(conversationId: number, userId: number, title: string): Promise<boolean> {
+  return runOperation(() => ready().ngomaUpdateConversationTitle(conversationId, userId, title))
+}
+
+export function markConversationRead(conversationId: number, userId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaMarkConversationRead(conversationId, userId))
+}
+
+export type ConversationPreference = 'pinned' | 'muted' | 'archived'
+
+export function setConversationPreference(
+  conversationId: number,
+  userId: number,
+  preference: ConversationPreference,
+  value: boolean,
+): Promise<boolean> {
+  return runOperation(() => ready().ngomaSetConversationPreference(conversationId, userId, preference, value))
+}
+
+export function deleteConversation(conversationId: number, userId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaDeleteConversation(conversationId, userId))
+}
+
+export async function conversationMessages(conversationId: number, userId: number): Promise<Message[]> {
+  return JSON.parse(await runOperation<string>(() => ready().ngomaConversationMessages(conversationId, userId))) as Message[]
+}
+
+export function sendMessage(
+  conversationId: number,
+  authorId: number,
+  text: string,
+  replyToId?: number,
+): Promise<number> {
+  return runOperation(() => ready().ngomaSendMessage(conversationId, authorId, text, replyToId ?? 0))
+}
+
+export function editMessage(messageId: number, authorId: number, text: string): Promise<boolean> {
+  return runOperation(() => ready().ngomaEditMessage(messageId, authorId, text))
+}
+
+export function deleteMessage(messageId: number, authorId: number): Promise<boolean> {
+  return runOperation(() => ready().ngomaDeleteMessage(messageId, authorId))
+}
+
+export function toggleMessageReaction(messageId: number, userId: number, emoji: string): Promise<boolean> {
+  return runOperation(() => ready().ngomaToggleMessageReaction(messageId, userId, emoji))
 }
 
 function runOperation<T>(start: () => number): Promise<T> {

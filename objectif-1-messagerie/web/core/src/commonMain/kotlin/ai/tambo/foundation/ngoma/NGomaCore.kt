@@ -5,6 +5,8 @@ package ai.tambo.foundation.ngoma
 import ai.tambo.foundation.ngoma.generated.registerAllTModels
 import ai.tambo.foundation.ngoma.models.Note
 import ai.tambo.foundation.ngoma.models.User
+import ai.tambo.foundation.ngoma.services.ConversationService
+import ai.tambo.foundation.ngoma.services.MessageService
 import ai.tambo.foundation.ngoma.services.UserService
 import ai.tambo.tmodeler.ms.ext.filter
 import ai.tambo.tmodeler.ms.ext.lazy
@@ -135,6 +137,76 @@ fun ngomaUpdateUser(id: Double, name: String, bio: String): Double =
 @JsExport
 @JsName("ngomaDeleteUser")
 fun ngomaDeleteUser(id: Double): Double = startOperation { JsonPrimitive(UserService.delete(id.toLong())) }
+
+@JsExport
+@JsName("ngomaCreateGroupConversation")
+fun ngomaCreateGroupConversation(title: String, creatorId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.createGroup(title, creatorId.toLong())) }
+
+@JsExport
+@JsName("ngomaCreateDirectConversation")
+fun ngomaCreateDirectConversation(userId: Double, otherUserId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.createDirect(userId.toLong(), otherUserId.toLong())) }
+
+@JsExport
+@JsName("ngomaAddConversationMember")
+fun ngomaAddConversationMember(conversationId: Double, userId: Double, actorId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.addMember(conversationId.toLong(), userId.toLong(), actorId.toLong())) }
+
+@JsExport
+@JsName("ngomaConversations")
+fun ngomaConversations(userId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.conversations(userId.toLong())) }
+
+@JsExport
+@JsName("ngomaConversation")
+fun ngomaConversation(conversationId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.conversation(conversationId.toLong(), userId.toLong())) }
+
+@JsExport
+@JsName("ngomaUpdateConversationTitle")
+fun ngomaUpdateConversationTitle(conversationId: Double, userId: Double, title: String): Double =
+    startOperation { JsonPrimitive(ConversationService.updateTitle(conversationId.toLong(), userId.toLong(), title)) }
+
+@JsExport
+@JsName("ngomaMarkConversationRead")
+fun ngomaMarkConversationRead(conversationId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.markRead(conversationId.toLong(), userId.toLong())) }
+
+@JsExport
+@JsName("ngomaSetConversationPreference")
+fun ngomaSetConversationPreference(conversationId: Double, userId: Double, preference: String, value: Boolean): Double =
+    startOperation { JsonPrimitive(ConversationService.setPreference(conversationId.toLong(), userId.toLong(), preference, value)) }
+
+@JsExport
+@JsName("ngomaDeleteConversation")
+fun ngomaDeleteConversation(conversationId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(ConversationService.delete(conversationId.toLong(), userId.toLong())) }
+
+@JsExport
+@JsName("ngomaConversationMessages")
+fun ngomaConversationMessages(conversationId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(MessageService.messages(conversationId.toLong(), userId.toLong())) }
+
+@JsExport
+@JsName("ngomaSendMessage")
+fun ngomaSendMessage(conversationId: Double, authorId: Double, text: String, replyToId: Double): Double =
+    startOperation { JsonPrimitive(MessageService.send(conversationId.toLong(), authorId.toLong(), text, replyToId.toLong())) }
+
+@JsExport
+@JsName("ngomaEditMessage")
+fun ngomaEditMessage(messageId: Double, authorId: Double, text: String): Double =
+    startOperation { JsonPrimitive(MessageService.edit(messageId.toLong(), authorId.toLong(), text)) }
+
+@JsExport
+@JsName("ngomaDeleteMessage")
+fun ngomaDeleteMessage(messageId: Double, authorId: Double): Double =
+    startOperation { JsonPrimitive(MessageService.delete(messageId.toLong(), authorId.toLong())) }
+
+@JsExport
+@JsName("ngomaToggleMessageReaction")
+fun ngomaToggleMessageReaction(messageId: Double, userId: Double, emoji: String): Double =
+    startOperation { JsonPrimitive(MessageService.toggleReaction(messageId.toLong(), userId.toLong(), emoji)) }
 
 @JsExport
 @JsName("ngomaOperationResult")
