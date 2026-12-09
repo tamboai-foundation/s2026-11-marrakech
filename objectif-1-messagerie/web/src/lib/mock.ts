@@ -1,7 +1,4 @@
 import type { AccountBridge, Conversation, Message, MessagingBridge, Post, PostComment, User, VideoBridge } from './types'
-import {ready} from "./tm"
-
-console.log(ready());
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const SESSION_KEY = 'ngoma_mock_user'
@@ -69,7 +66,11 @@ export class AccountBridgeMock implements AccountBridge {
   }
 }
 
-export const ME = 1
+export let ME = 1
+
+export function setME(id: number) {
+  ME = id
+}
 
 export class MessagingBridgeMock implements MessagingBridge {
   private listeners = new Set<() => void>()
