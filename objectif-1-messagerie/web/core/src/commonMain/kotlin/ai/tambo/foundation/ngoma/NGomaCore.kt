@@ -6,6 +6,7 @@ import ai.tambo.foundation.ngoma.generated.registerAllTModels
 import ai.tambo.foundation.ngoma.models.Note
 import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.services.ConversationService
+import ai.tambo.foundation.ngoma.services.MediaService
 import ai.tambo.foundation.ngoma.services.MessageService
 import ai.tambo.foundation.ngoma.services.UserService
 import ai.tambo.tmodeler.ms.ext.filter
@@ -192,6 +193,35 @@ fun ngomaConversationMessages(conversationId: Double, userId: Double): Double =
 @JsName("ngomaSendMessage")
 fun ngomaSendMessage(conversationId: Double, authorId: Double, text: String, replyToId: Double): Double =
     startOperation { JsonPrimitive(MessageService.send(conversationId.toLong(), authorId.toLong(), text, replyToId.toLong())) }
+
+@JsExport
+@JsName("ngomaSendMessageWithAttachment")
+fun ngomaSendMessageWithAttachment(
+    conversationId: Double,
+    authorId: Double,
+    text: String,
+    replyToId: Double,
+    filename: String,
+    mimeType: String,
+    bytesJson: String,
+): Double = startOperation {
+    JsonPrimitive(
+        MessageService.sendWithAttachment(
+            conversationId.toLong(),
+            authorId.toLong(),
+            text,
+            replyToId.toLong(),
+            filename,
+            mimeType,
+            bytesJson,
+        ),
+    )
+}
+
+@JsExport
+@JsName("ngomaReadMedia")
+fun ngomaReadMedia(mediaId: Double, userId: Double): Double =
+    startOperation { JsonPrimitive(MediaService.read(mediaId.toLong(), userId.toLong())) }
 
 @JsExport
 @JsName("ngomaEditMessage")

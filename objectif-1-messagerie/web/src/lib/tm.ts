@@ -1,7 +1,7 @@
 // Chargement du core Kotlin/Wasm (TModeler) et adaptation des valeurs échangées avec JavaScript.
 // Le core est construit par `npm run core:build` puis copié par `npm run sync:core` dans src/core.
 import { DB_NAME } from './config'
-import type { Conversation, Message, User } from './types'
+import type { Conversation, MediaContent, Message, User } from './types'
 
 type NGomaCore = {
   ngomaInit(dbName: string): boolean
@@ -25,6 +25,16 @@ type NGomaCore = {
   ngomaDeleteConversation(conversationId: number, userId: number): number
   ngomaConversationMessages(conversationId: number, userId: number): number
   ngomaSendMessage(conversationId: number, authorId: number, text: string, replyToId: number): number
+  ngomaSendMessageWithAttachment(
+    conversationId: number,
+    authorId: number,
+    text: string,
+    replyToId: number,
+    filename: string,
+    mimeType: string,
+    bytesJson: string,
+  ): number
+  ngomaReadMedia(mediaId: number, userId: number): number
   ngomaEditMessage(messageId: number, authorId: number, text: string): number
   ngomaDeleteMessage(messageId: number, authorId: number): number
   ngomaToggleMessageReaction(messageId: number, userId: number, emoji: string): number
@@ -164,6 +174,34 @@ export function sendMessage(
   replyToId?: number,
 ): Promise<number> {
   return runOperation(() => ready().ngomaSendMessage(conversationId, authorId, text, replyToId ?? 0))
+}
+
+export function sendMessageWithAttachment(
+  conversationId: number,
+  authorId: number,
+  text: string,
+  filename: string,
+  mimeType: string,
+  bytes: Uint8Array,
+  replyToId?: number,
+): Promise<number> {
+  const bytesJson = JSON.stringify(Array.from(bytes))
+  return runOperation(() => ready().ngomaSendMessageWithAttachment(
+    conversationId,
+    authorId,
+    text,
+    replyToId ?? 0,
+    filename,
+    mimeType,
+    bytesJson,
+  ))
+}
+
+export async function readMedia(mediaId: number, userId: number): Promise<MediaContent | null> {
+  const result = await runOperation<string>(() => ready().ngomaReadMedia(mediaId, userId))
+  if (!result) return null
+  const media = JSON.parse(result) as Omit<MediaContent, 'bytes'> & { bytes: number[] }
+  return { ...media, bytes: Uint8Array.from(media.bytes) }
 }
 
 export function editMessage(messageId: number, authorId: number, text: string): Promise<boolean> {

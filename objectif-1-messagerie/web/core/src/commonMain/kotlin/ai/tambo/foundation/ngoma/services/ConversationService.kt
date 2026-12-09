@@ -156,8 +156,10 @@ object ConversationService {
             val messageIds = messages.map { it._id_ }.toSet()
             MessageReaction.tms.all().filter { it.message_._id_ in messageIds }
                 .forEach { MessageReaction.tms.delete(it) }
-            MessageAttachment.tms.all().filter { it.message_._id_ in messageIds }
-                .forEach { MessageAttachment.tms.delete(it) }
+            val attachments = MessageAttachment.tms.all().filter { it.message_._id_ in messageIds }
+            val mediaIds = attachments.map { it.media_._id_ }.toSet()
+            attachments.forEach { MessageAttachment.tms.delete(it) }
+            mediaIds.forEach { MediaService.deleteIfUnreferenced(it) }
             messages.forEach { Message.tms.delete(it) }
             ConversationMember.tms.all()
                 .filter { it.conversation_._id_ == conversationId }

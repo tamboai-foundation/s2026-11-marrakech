@@ -8,6 +8,7 @@ import {
   editMessage,
   markConversationRead,
   sendMessage,
+  sendMessageWithAttachment,
   setConversationPreference,
   toggleMessageReaction,
 } from './tm'
@@ -46,10 +47,31 @@ export class TModelerMessagingBridge implements MessagingBridge {
     return [...this.messages(conversationId)].reverse().find((message) => !message.deleted)
   }
 
-  send(conversationId: number, text: string, opts?: { replyToId?: number; attachment?: string }): void {
+  send(conversationId: number, text: string, opts?: { replyToId?: number; attachment?: string | File }): void {
     const cleanText = text.trim()
+    const attachment = opts?.attachment
+    if (typeof File !== 'undefined' && attachment instanceof File) {
+      this.mutateConversation(conversationId, async (remoteId, userId) => {
+        if (attachment.size > 256 * 1024) throw new Error('La pièce jointe dépasse la limite de 256 KiB.')
+        const bytes = new Uint8Array(await attachment.arrayBuffer())
+        const messageId = await sendMessageWithAttachment(
+          remoteId,
+          userId,
+          cleanText,
+          attachment.name,
+          attachment.type || 'application/octet-stream',
+          bytes,
+          opts?.replyToId,
+        )
+        if (!messageId) throw new Error('La pièce jointe n’a pas pu être enregistrée.')
+      })
+      return
+    }
+
+    if (typeof attachment === 'string' && attachment) {
+      console.warn('Seul le nom de la pièce jointe est disponible; transmettez un objet File pour enregistrer son contenu.')
+    }
     if (!cleanText) {
-      if (opts?.attachment) console.warn('Les pièces jointes ne sont pas encore prises en charge par le core TModeler.')
       return
     }
 

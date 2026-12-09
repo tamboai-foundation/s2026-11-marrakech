@@ -81,6 +81,38 @@ messages = JSON.parse(await operation(() => core.ngomaConversationMessages(conve
 assert.equal(messages[1].deleted, true)
 assert.equal(messages[1].text, '')
 
+const attachmentMessageId = await operation(() => core.ngomaSendMessageWithAttachment(
+  conversationId,
+  awa.id,
+  '',
+  0,
+  'photo.png',
+  'image/png',
+  '[0,1,127,128,255]',
+))
+assert.ok(attachmentMessageId > 0, 'members should be able to send a file without text')
+let attachmentMessages = JSON.parse(await operation(() => core.ngomaConversationMessages(conversationId, awa.id)))
+const attachmentMessage = attachmentMessages.find((message) => message.id === attachmentMessageId)
+assert.equal(attachmentMessage.attachment, 'photo.png')
+assert.equal(attachmentMessage.attachments.length, 1)
+const mediaId = attachmentMessage.attachments[0].mediaId
+assert.equal(attachmentMessage.attachments[0].mimeType, 'image/png')
+assert.equal(attachmentMessage.attachments[0].size, 5)
+const media = JSON.parse(await operation(() => core.ngomaReadMedia(mediaId, awa.id)))
+assert.deepEqual(media.bytes, [0, 1, 127, 128, 255], 'media bytes should round-trip exactly')
+assert.equal(await operation(() => core.ngomaReadMedia(mediaId, 99999)), '', 'non-members must not read media')
+assert.equal(await operation(() => core.ngomaSendMessageWithAttachment(
+  conversationId,
+  99999,
+  '',
+  0,
+  'unauthorized.txt',
+  'text/plain',
+  '[1]',
+)), 0, 'non-members must not upload media into a conversation')
+assert.equal(await operation(() => core.ngomaDeleteMessage(attachmentMessageId, awa.id)), true)
+assert.equal(await operation(() => core.ngomaReadMedia(mediaId, awa.id)), '', 'deleting a message should remove its media')
+
 assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'pinned', true)), true)
 assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'unknown', true)), false)
 assert.equal(JSON.parse(await operation(() => core.ngomaConversation(conversationId, awa.id))).pinned, true)
@@ -94,13 +126,25 @@ assert.equal(await operation(() => core.ngomaAddConversationMember(groupId, kofi
 assert.equal(await operation(() => core.ngomaAddConversationMember(groupId, kofi.id, awa.id)), true)
 assert.equal(await operation(() => core.ngomaAddConversationMember(groupId, kofi.id, awa.id)), false, 'duplicate membership should be rejected')
 assert.equal(JSON.parse(await operation(() => core.ngomaConversation(groupId, kofi.id))).unread, 0, 'messages sent before joining are not unread')
+const groupAttachmentMessageId = await operation(() => core.ngomaSendMessageWithAttachment(
+  groupId,
+  awa.id,
+  'Fichier du groupe',
+  0,
+  'rapport.txt',
+  'text/plain',
+  '[9,8]',
+))
+const groupMessages = JSON.parse(await operation(() => core.ngomaConversationMessages(groupId, awa.id)))
+const groupMediaId = groupMessages.find((message) => message.id === groupAttachmentMessageId).attachments[0].mediaId
 await new Promise((resolve) => setTimeout(resolve, 5))
 assert.ok(await operation(() => core.ngomaSendMessage(groupId, awa.id, 'Nouveau message', 0)) > 0)
-assert.equal(JSON.parse(await operation(() => core.ngomaConversation(groupId, kofi.id))).unread, 1)
+assert.equal(JSON.parse(await operation(() => core.ngomaConversation(groupId, kofi.id))).unread, 2)
 assert.equal(await operation(() => core.ngomaUpdateConversationTitle(groupId, awa.id, 'Équipe NGoma')), true)
 assert.equal(JSON.parse(await operation(() => core.ngomaConversation(groupId, kofi.id))).title, 'Équipe NGoma')
 assert.equal(await operation(() => core.ngomaDeleteConversation(groupId, kofi.id)), false)
 assert.equal(await operation(() => core.ngomaDeleteConversation(groupId, awa.id)), true)
 assert.equal(await operation(() => core.ngomaConversation(groupId, awa.id)), '')
+assert.equal(await operation(() => core.ngomaReadMedia(groupMediaId, awa.id)), '', 'deleting a conversation should remove its media')
 
-console.log('Messaging core smoke test passed: conversations, membership, messages, replies, reactions, read state, preferences, and access checks.')
+console.log('Messaging core smoke test passed: conversations, membership, messages, attachments, media access, cleanup, reactions, and read state.')
