@@ -3,15 +3,12 @@
 package ai.tambo.foundation.ngoma
 
 import ai.tambo.foundation.ngoma.generated.registerAllTModels
-import ai.tambo.foundation.ngoma.models.Note
 import ai.tambo.foundation.ngoma.models.User
 import ai.tambo.foundation.ngoma.services.ConversationService
 import ai.tambo.foundation.ngoma.services.MediaService
 import ai.tambo.foundation.ngoma.services.MessageService
 import ai.tambo.foundation.ngoma.services.PostService
 import ai.tambo.foundation.ngoma.services.UserService
-import ai.tambo.tmodeler.ms.ext.filter
-import ai.tambo.tmodeler.ms.ext.lazy
 import ai.tambo.tmodeler.tmodelerInit
 import ai.tambo.tmodeler.scheduler.TGate
 import kotlin.js.ExperimentalJsExport
@@ -64,7 +61,7 @@ private fun startOperation(operation: suspend () -> JsonElement): Double {
 }
 
 /**
- * Point d'entrée Kotlin/Wasm : seulement l'initialisation de TModeler et un exemple de modèle (Note).
+ * Point d'entrée Kotlin/Wasm pour les opérations NGoma.
  * Les ids transitent en nombres JS ; le contenu est renvoyé en JSON (String).
  */
 object NGomaCore {
@@ -81,15 +78,6 @@ object NGomaCore {
         return true
     }
 
-    fun createNote(title: String, content: String): Double {
-        val note = Note()
-        note.title_ = title
-        note.content_ = content
-        note.isave()
-        return 1.0
-    }
-
-    fun noteCount(): Double = Note.tms.with(Note()).lazy().filter().coreBuild().size.toDouble()
 }
 
 @JsExport
@@ -99,14 +87,6 @@ fun ngomaInit(dbName: String): Boolean = try {
 } catch (_: Throwable) {
     false
 }
-
-@JsExport
-@JsName("ngomaCreateNote")
-fun ngomaCreateNote(title: String, content: String): Double = NGomaCore.createNote(title, content)
-
-@JsExport
-@JsName("ngomaNoteCount")
-fun ngomaNoteCount(): Double = NGomaCore.noteCount()
 
 @JsExport
 @JsName("ngomaCreateUser")

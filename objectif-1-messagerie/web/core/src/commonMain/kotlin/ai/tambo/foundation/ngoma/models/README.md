@@ -2,7 +2,7 @@
 
 Ce dossier contient les modèles TModeler du core NGoma. Ils décrivent les données persistées et les références entre elles; les opérations de création, de lecture, de modification et de suppression doivent être portées par les services du core.
 
-Les modèles métier présentés ici couvrent les comptes, les conversations, les messages, leurs médias et les publications vidéo. `Note` est un modèle d’exemple indépendant de la messagerie.
+Les modèles métier présentés ici couvrent les comptes, les conversations, les messages, leurs médias et les publications vidéo.
 
 ## Vue d’ensemble
 
@@ -19,8 +19,6 @@ Les modèles métier présentés ici couvrent les comptes, les conversations, le
 | [`PostLike`](./PostLike.kt) | Enregistre le like d’un utilisateur sur une publication. |
 | [`PostComment`](./PostComment.kt) | Représente un commentaire ou une réponse à une publication. |
 | [`PostCommentLike`](./PostCommentLike.kt) | Enregistre le like d’un utilisateur sur un commentaire. |
-| [`Note`](./Note.kt) | Modèle de démonstration TModeler avec un titre et un contenu; il n’est pas relié aux entités de messagerie. |
-
 ## Modèles métier
 
 ### `User`

@@ -5,8 +5,6 @@ import type { Conversation, MediaContent, Message, Post, PostComment, User } fro
 
 type NGomaCore = {
   ngomaInit(dbName: string): boolean
-  ngomaCreateNote(title: string, content: string): number
-  ngomaNoteCount(): number
   ngomaCreateUser(name: string, identifier: string, credential: string): number
   ngomaAuthenticateUser(identifier: string, credential: string): number
   ngomaCredentialParameters(identifier: string): number
@@ -89,16 +87,6 @@ export function ready(): NGomaCore {
 
 export function isTModelerReady(): boolean {
   return core !== null
-}
-
-export function noteCount(): number | null {
-  return core ? core.ngomaNoteCount() : null
-}
-
-export function createNote(title: string, content: string): boolean {
-  if (!core) return false
-  core.ngomaCreateNote(title, content)
-  return true
 }
 
 export function createUser(name: string, identifier: string, credential: string): Promise<boolean> {

@@ -172,7 +172,7 @@ export class VideoBridgeMock implements VideoBridge {
   private listeners = new Set<() => void>()
   private nextId = 1000
   private items: Post[] = []
-  private notes: PostComment[] = []
+  private commentItems: PostComment[] = []
 
   constructor() {
     const now = Date.now()
@@ -184,14 +184,14 @@ export class VideoBridgeMock implements VideoBridge {
     post(5, 'Pourquoi on chiffre les messages ? Explication en 30 secondes.', 90_000_000, [])
     post(6, 'Bienvenue sur NGoma 👋', 180_000_000, [2, 3])
     const first = this.items[0].id
-    const c1 = this.addNote(first, 3, 'Bravo, très clair !', now - 3_000_000)
-    this.addNote(first, 4, 'Merci pour le partage 🙏', now - 2_800_000)
-    this.addNote(first, 2, 'Merci Kofi !', now - 2_500_000, c1)
+    const c1 = this.seedComment(first, 3, 'Bravo, très clair !', now - 3_000_000)
+    this.seedComment(first, 4, 'Merci pour le partage 🙏', now - 2_800_000)
+    this.seedComment(first, 2, 'Merci Kofi !', now - 2_500_000, c1)
   }
 
-  private addNote(postId: number, authorId: number, text: string, time: number, parentId?: number) {
+  private seedComment(postId: number, authorId: number, text: string, time: number, parentId?: number) {
     const id = this.nextId++
-    this.notes.push({ id, postId, authorId, text, time, parentId, likes: [] })
+    this.commentItems.push({ id, postId, authorId, text, time, parentId, likes: [] })
     return id
   }
   private emit() {
@@ -228,7 +228,7 @@ export class VideoBridgeMock implements VideoBridge {
   }
   removePost(postId: number) {
     this.items = this.items.filter((p) => p.id !== postId)
-    this.notes = this.notes.filter((c) => c.postId !== postId)
+    this.commentItems = this.commentItems.filter((c) => c.postId !== postId)
     this.emit()
   }
   toggleLike(postId: number) {
@@ -236,23 +236,23 @@ export class VideoBridgeMock implements VideoBridge {
   }
 
   comments(postId: number) {
-    return this.notes.filter((c) => c.postId === postId).sort((a, b) => a.time - b.time)
+    return this.commentItems.filter((c) => c.postId === postId).sort((a, b) => a.time - b.time)
   }
   addComment(postId: number, text: string, parentId?: number) {
-    this.addNote(postId, ME, text.trim(), Date.now(), parentId)
+    this.seedComment(postId, ME, text.trim(), Date.now(), parentId)
     this.emit()
   }
-  private patchNote(id: number, f: (c: PostComment) => PostComment) {
-    this.notes = this.notes.map((c) => (c.id === id ? f(c) : c))
+  private patchComment(id: number, f: (c: PostComment) => PostComment) {
+    this.commentItems = this.commentItems.map((c) => (c.id === id ? f(c) : c))
     this.emit()
   }
   editComment(commentId: number, text: string) {
-    this.patchNote(commentId, (c) => ({ ...c, text: text.trim(), edited: true }))
+    this.patchComment(commentId, (c) => ({ ...c, text: text.trim(), edited: true }))
   }
   removeComment(commentId: number) {
-    this.patchNote(commentId, (c) => ({ ...c, deleted: true, text: '' }))
+    this.patchComment(commentId, (c) => ({ ...c, deleted: true, text: '' }))
   }
   toggleCommentLike(commentId: number) {
-    this.patchNote(commentId, (c) => ({ ...c, likes: c.likes.includes(ME) ? c.likes.filter((u) => u !== ME) : [...c.likes, ME] }))
+    this.patchComment(commentId, (c) => ({ ...c, likes: c.likes.includes(ME) ? c.likes.filter((u) => u !== ME) : [...c.likes, ME] }))
   }
 }
