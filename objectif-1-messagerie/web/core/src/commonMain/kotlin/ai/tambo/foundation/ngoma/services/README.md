@@ -71,7 +71,7 @@ Les messages sont sérialisés avec leurs identifiants, leur texte, leur date en
 - `create(...)` est une opération interne appelée par `MessageService.sendWithAttachment`. Elle crée le modèle `Media`, son `FileField` et les métadonnées du fichier; le type est déduit du MIME (`IMAGE`, `VIDEO` ou `DOCUMENT`).
 - `read(mediaId, userId)` renvoie les métadonnées et les octets en JSON si le média est joint à un message actif d’une conversation dont l’utilisateur est membre, ou à une publication active visible dans le fil.
 - `deleteIfUnreferenced(mediaId)` supprime le modèle et le fichier seulement lorsqu’aucun `MessageAttachment` ou `Post` ne référence encore ce média.
-- Les noms de fichier sont nettoyés; les octets sont validés et limités à **256 KiB**. Le stockage actuel des octets utilise le `FileField` TModeler et une entrée `localStorage` du navigateur, sous une clé dérivée du chemin du média.
+- Les noms de fichier sont nettoyés; les octets sont validés et limités à **256 KiB (262 144 octets) par fichier**. Le stockage actuel des octets utilise le `FileField` TModeler et une entrée `localStorage` du navigateur, sous une clé dérivée du chemin du média.
 
 ## `PostService`
 
@@ -92,5 +92,54 @@ Les publications sérialisées incluent `mediaId` et `mediaType`; le core laisse
 - Ces opérations et données sont exécutées dans le core Wasm du navigateur et dans le stockage local; elles ne constituent pas une authentification ni une autorisation serveur. Les identifiants fournis par le client ne doivent pas être considérés comme une preuve d’identité dans un système multi-utilisateur réel.
 - Le pont dérive le justificatif de compte avec PBKDF2 avant de l’envoyer au core, mais les comptes restent locaux au navigateur. Cela ne remplace pas un service serveur d’authentification et de gestion de secrets.
 - `UserService.delete` n’effectue pas de suppression en cascade des données associées. Il faut définir une stratégie de suppression cohérente avant d’utiliser cette opération pour des comptes réels.
-- Les pièces jointes sont limitées à 256 KiB et stockées localement; elles ne sont ni téléversées ni synchronisées avec un serveur par ces services.
+- La taille maximale d’un média est de **256 KiB (262 144 octets) par fichier**, pour les pièces jointes de messages comme pour les médias de publication. Les fichiers sont stockés localement dans le navigateur : ces services ne les téléversent ni ne les synchronisent avec un serveur. Pour accepter des fichiers plus volumineux ou les partager entre appareils, il faudra les envoyer à un backend.
 - `ConversationService.addMember` permet à tout membre existant d’un groupe d’ajouter un autre membre; le modèle actuel ne définit pas de rôle d’administrateur.
+
+## Du modèle à l’interface : le parcours complet
+
+La chaîne complète est organisée en couches. Chaque couche traduit les données et le contrat de la couche précédente, afin que les composants React n’aient pas à connaître Kotlin, TModeler ou le stockage :
+
+```text
+Composant React
+  → contrat TypeScript (types.ts)
+  → bridge choisi par bridge.ts
+  → adaptateur TModeler (tmodeler-*.ts)
+  → wrappers et conversion JS/TypeScript (tm.ts)
+  → fonction Kotlin/Wasm exportée (NGomaCore.kt)
+  → service métier (services/*.kt)
+  → modèle TModeler (models/*.kt) et stockage local
+```
+
+Le résultat suit le chemin inverse : le service renvoie une valeur, le core l’emballe, `tm.ts` la convertit, le bridge actualise son cache et notifie ses abonnés, puis l’interface relit les données et se réaffiche.
+
+### 1. Modèles et démarrage du core
+
+Les classes de [`models/`](../models/README.md) décrivent les champs et relations. KSP génère la fonction `registerAllTModels()` à partir de ces modèles. Dans [`NGomaCore.kt`](../NGomaCore.kt), `NGomaCore.init()` enregistre d’abord les modèles, puis appelle `tmodelerInit(...)` pour initialiser TModeler. Cet ordre permet aux services d’utiliser les gestionnaires comme `User.tms` ou `Message.tms` sans rencontrer un modèle non enregistré.
+
+Au démarrage, [`App.tsx`](../../../../../../../../../src/App.tsx) attend `startTModeler()` avant d’appeler `accountBridge.restoreSession()`. [`tm.ts`](../../../../../../../../../src/lib/tm.ts) charge alors le module Kotlin/Wasm compilé et copié dans `src/core`, puis appelle `ngomaInit(DB_NAME)`. Dans la configuration actuelle, TModeler s’exécute dans le navigateur et utilise le stockage local : aucun backend distant n’est configuré par ces appels.
+
+### 2. Contrats, implémentations et choix du bridge
+
+[`types.ts`](../../../../../../../../../src/lib/types.ts) définit les contrats consommés par l’application : `AccountBridge`, `MessagingBridge` et `VideoBridge`. Ils expriment les opérations et les types attendus par l’interface sans imposer leur implémentation.
+
+[`bridge.ts`](../../../../../../../../../src/lib/bridge.ts) choisit les implémentations utilisées : `TModelerAccountBridge`, `TModelerMessagingBridge` et `TModelerVideoBridge`. Ces adaptateurs, dans [`tmodeler-account.ts`](../../../../../../../../../src/lib/tmodeler-account.ts), [`tmodeler-messaging.ts`](../../../../../../../../../src/lib/tmodeler-messaging.ts) et [`tmodeler-video.ts`](../../../../../../../../../src/lib/tmodeler-video.ts), relient le contrat de l’application aux fonctions de `tm.ts`. Ils fournissent notamment les données depuis un cache synchrone, alors que les appels au core sont asynchrones. Après une opération, ils rechargent ou mettent à jour le cache et notifient leurs abonnés; certaines actions utilisent aussi une mise à jour optimiste pour que l’interface réagisse immédiatement.
+
+### 3. Frontière TypeScript / Kotlin-Wasm
+
+`tm.ts` déclare le type `NGomaCore`, charge le module Wasm, vérifie qu’il est initialisé avec `ready()` et expose des fonctions TypeScript pratiques, comme `users()`, `sendMessage()` ou `publishPost()`. Elles convertissent les valeurs échangées : identifiants JS en nombres acceptés par Wasm, JSON en objets TypeScript, et données de fichiers en tableaux d’octets lorsque nécessaire.
+
+Les services Kotlin sont `suspend`. Les exports `@JsExport` de `NGomaCore.kt` démarrent donc une opération asynchrone et renvoient immédiatement un identifiant. `startOperation` lance le travail dans `TGate.scope`, puis stocke le résultat — ou une erreur — sous forme d’une enveloppe JSON. `tm.ts`, dans `runOperation`, interroge `ngomaOperationResult(id)` jusqu’à obtenir cette enveloppe (ou atteindre le délai maximal), puis résout ou rejette une `Promise`. Le composant React et le bridge n’ont ainsi pas à gérer directement le protocole de polling Wasm.
+
+### 4. Le service exécute les règles métier
+
+Une fonction exportée appelle le service correspondant, par exemple `ngomaSendMessage(...)` appelle `MessageService.send(...)`. Le service valide les paramètres et les autorisations, puis exécute les lectures et écritures TModeler dans `TGate.dataResult`. Il transforme ensuite le résultat en booléen, identifiant ou JSON adapté à l’export. Le modèle décrit la structure des données; c’est le service qui décide si une opération est permise et comment elle modifie les données.
+
+### Exemple : envoyer un message
+
+1. [`ConversationView.tsx`](../../../../../../../../../src/components/ConversationView.tsx) appelle `messagingBridge.send(...)` conformément au contrat `MessagingBridge`.
+2. `TModelerMessagingBridge` récupère l’identifiant du compte courant et appelle `sendMessage(...)` dans `tm.ts`.
+3. `tm.ts` appelle l’export Wasm `ngomaSendMessage(...)` et attend son résultat via `runOperation`.
+4. `NGomaCore.kt` démarre `MessageService.send(...)`; le service vérifie l’appartenance à la conversation, crée le modèle `Message` et l’enregistre avec TModeler.
+5. Le résultat revient dans `tm.ts`. Le bridge recharge ses messages/conversations, actualise son cache et émet une notification; le hook `useBridge` de [`Home.tsx`](../../../../../../../../../src/components/Home.tsx) déclenche alors le nouveau rendu.
+
+Le même principe s’applique aux comptes et aux publications, avec leurs bridges, exports et services respectifs. Les composants consomment les contrats TypeScript; ils n’appellent ni les services Kotlin ni les modèles TModeler directement.
