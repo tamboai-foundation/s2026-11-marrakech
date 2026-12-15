@@ -176,7 +176,12 @@ export class TModelerMessagingBridge implements MessagingBridge {
   }
 
   private setPreference(conversationId: number, preference: 'pinned' | 'muted' | 'archived', value: boolean) {
-    this.patchConversation(conversationId, (conversation) => ({ ...conversation, [preference]: value }))
+    this.patchConversation(conversationId, (conversation) => {
+      const updated = { ...conversation, [preference]: value }
+      if (value && preference === 'pinned') updated.archived = false
+      if (value && preference === 'archived') updated.pinned = false
+      return updated
+    })
     this.mutateConversation(conversationId, async (remoteId, userId) => {
       if (!await setConversationPreference(remoteId, userId, preference, value)) {
         throw new Error('La préférence de conversation n’a pas pu être enregistrée.')

@@ -115,7 +115,17 @@ assert.equal(await operation(() => core.ngomaReadMedia(mediaId, awa.id)), '', 'd
 
 assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'pinned', true)), true)
 assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'unknown', true)), false)
-assert.equal(JSON.parse(await operation(() => core.ngomaConversation(conversationId, awa.id))).pinned, true)
+let awaConversation = JSON.parse(await operation(() => core.ngomaConversation(conversationId, awa.id)))
+assert.equal(awaConversation.pinned, true)
+assert.equal(awaConversation.archived, false)
+assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'archived', true)), true)
+awaConversation = JSON.parse(await operation(() => core.ngomaConversation(conversationId, awa.id)))
+assert.equal(awaConversation.archived, true)
+assert.equal(awaConversation.pinned, false, 'archiving a pinned conversation should unpin it')
+assert.equal(await operation(() => core.ngomaSetConversationPreference(conversationId, awa.id, 'pinned', true)), true)
+awaConversation = JSON.parse(await operation(() => core.ngomaConversation(conversationId, awa.id)))
+assert.equal(awaConversation.pinned, true)
+assert.equal(awaConversation.archived, false, 'pinning an archived conversation should unarchive it')
 assert.equal(await operation(() => core.ngomaUpdateConversationTitle(conversationId, kofi.id, 'Renommée')), false)
 
 const groupId = await operation(() => core.ngomaCreateGroupConversation('Équipe', awa.id))

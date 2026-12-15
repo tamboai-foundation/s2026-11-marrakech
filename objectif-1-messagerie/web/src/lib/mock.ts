@@ -152,13 +152,13 @@ export class MessagingBridgeMock implements MessagingBridge {
     if (this.convs.find((c) => c.id === id)?.unread) this.patchConv(id, (c) => ({ ...c, unread: 0 }))
   }
   setPinned(id: number, value: boolean) {
-    this.patchConv(id, (c) => ({ ...c, pinned: value }))
+    this.patchConv(id, (c) => ({ ...c, pinned: value, ...(value ? { archived: false } : {}) }))
   }
   setMuted(id: number, value: boolean) {
     this.patchConv(id, (c) => ({ ...c, muted: value }))
   }
   setArchived(id: number, value: boolean) {
-    this.patchConv(id, (c) => ({ ...c, archived: value }))
+    this.patchConv(id, (c) => ({ ...c, archived: value, ...(value ? { pinned: false } : {}) }))
   }
   createConversation(title: string) {
     const id = Math.max(0, ...this.convs.map((c) => c.id)) + 1

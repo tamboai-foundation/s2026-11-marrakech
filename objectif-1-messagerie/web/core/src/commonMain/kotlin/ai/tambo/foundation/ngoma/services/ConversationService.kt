@@ -138,9 +138,15 @@ object ConversationService {
         TGate.dataResult(default = false) {
             val membership = memberFor(conversationId, userId) ?: return@dataResult false
             when (preference) {
-                "pinned" -> membership.pinned_ = value
+                "pinned" -> {
+                    membership.pinned_ = value
+                    if (value) membership.archived_ = false
+                }
                 "muted" -> membership.muted_ = value
-                "archived" -> membership.archived_ = value
+                "archived" -> {
+                    membership.archived_ = value
+                    if (value) membership.pinned_ = false
+                }
                 else -> return@dataResult false
             }
             membership.update()
