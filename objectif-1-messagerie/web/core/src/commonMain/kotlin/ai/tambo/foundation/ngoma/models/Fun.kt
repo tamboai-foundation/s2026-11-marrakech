@@ -1,7 +1,7 @@
 import ai.tambo.foundation.ngoma.NGomaCore
 import ai.tambo.foundation.ngoma.models.Post
 import ai.tambo.foundation.ngoma.models.PostComment
-import ai.tambo.foundation.ngoma.models.User
+import ai.tambo.foundation.ngoma.models.Account
 
 fun createPost(
     authorId: String,
@@ -10,7 +10,7 @@ fun createPost(
     mediaType: String,
     time: Double
 ): Double {
-    val author = User().apply {
+    val author = Account().apply {
         id_ = authorId.toLong()
         username_ = "Utilisateur $authorId"
         isave()
@@ -35,7 +35,7 @@ fun createPostComment(
 ): Double {
     val comment = PostComment()
     comment.post_ = Post().apply { id_ = postId.toLong() }
-    comment.author_ = User().apply { id_ = authorId.toLong() }
+    comment.author_ = Account().apply { id_ = authorId.toLong() }
     comment.text_ = text
     comment.time_ = time.toLong()
     comment.parentId_ = parentId.toLong()
