@@ -10,14 +10,14 @@ import ai.tambo.tmodeler.model.TMignore
 import ai.tambo.tmodeler.ms.Tms
 
 class Post : TModel<Post>() {
-    var author = ModelField(User::class)
+    var author = ModelField(Account::class)
     var caption = TextField()
     var mediaUrl = TextField()
     var mediaType = TextField().default("")
     var time = IntField()
     var edited = BoolField().default(false)
     var deleted = BoolField().default(false)
-    var likes = ListField(User::class)
+    var likes = ListField(Account::class)
 
     @TMignore var author_ by author
     @TMignore var caption_ by caption

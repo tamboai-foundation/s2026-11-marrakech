@@ -11,13 +11,13 @@ import ai.tambo.tmodeler.ms.Tms
 
 class PostComment : TModel<PostComment>() {
     var post = ModelField(Post::class)
-    var author = ModelField(User::class)
+    var author = ModelField(Account::class)
     var text = TextField()
     var time = IntField()
     var parentId = IntField().default(0L)
     var edited = BoolField().default(false)
     var deleted = BoolField().default(false)
-    var likes = ListField(User::class)
+    var likes = ListField(Account::class)
 
     @TMignore var post_ by post
     @TMignore var author_ by author
