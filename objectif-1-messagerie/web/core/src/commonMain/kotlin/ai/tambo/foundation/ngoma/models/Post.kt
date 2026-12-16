@@ -16,6 +16,7 @@ class Post : TModel<Post>() {
     var mediaType = TextField().default("")
     var time = IntField()
     var edited = BoolField().default(false)
+    var deleted = BoolField().default(false)
     var likes = ListField(User::class)
 
     @TMignore var author_ by author
@@ -24,6 +25,7 @@ class Post : TModel<Post>() {
     @TMignore var mediaType_ by mediaType
     @TMignore var time_ by time
     @TMignore var edited_ by edited
+    @TMignore var deleted_ by deleted
     @TMignore var likes_ by likes
 
     companion object {
