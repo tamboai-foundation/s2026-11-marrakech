@@ -32,8 +32,6 @@ object NGomaCore {
     fun createNote(title: String, content: String): Double {
         val note = Note()
         note.title_ = title
-        note.content_ = content
-        note.isave()
         return 1.0
     }
 
