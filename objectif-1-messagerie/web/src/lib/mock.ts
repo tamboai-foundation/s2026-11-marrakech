@@ -1,4 +1,5 @@
 import type { AccountBridge, Conversation, Message, MessagingBridge, Post, PostComment, User, VideoBridge } from './types'
+import { ME } from './session'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const SESSION_KEY = 'ngoma_mock_user'
@@ -66,7 +67,7 @@ export class AccountBridgeMock implements AccountBridge {
   }
 }
 
-export const ME = 1
+// `ME` vit dans session.ts : il est partagé avec les ponts TModeler.
 
 export class MessagingBridgeMock implements MessagingBridge {
   private listeners = new Set<() => void>()
