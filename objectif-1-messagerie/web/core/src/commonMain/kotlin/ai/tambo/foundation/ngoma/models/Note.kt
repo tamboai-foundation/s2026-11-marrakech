@@ -6,6 +6,7 @@ import ai.tambo.tmodeler.model.TMignore
 import ai.tambo.tmodeler.ms.Tms
 
 // Modèle d'exemple TModeler. Les TextField ont toujours un .default(...).
+// Exercice S1 : marqueur de la branche Franck (simulation, créée par Luc).
 class Note : TModel<Note>() {
 
     var title = TextField().default("")
