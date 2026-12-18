@@ -10,7 +10,27 @@ export type Message = {
   edited?: boolean
   deleted?: boolean
   attachment?: string
+  attachments?: MessageAttachmentInfo[]
   reactions: Record<string, number>
+}
+
+export type MessageAttachmentInfo = {
+  id: number
+  mediaId: number
+  filename: string
+  mimeType: string
+  size: number
+  kind: string
+  position: number
+}
+
+export type MediaContent = {
+  id: number
+  filename: string
+  mimeType: string
+  size: number
+  kind: string
+  bytes: Uint8Array
 }
 
 export type Conversation = {
@@ -42,7 +62,7 @@ export interface MessagingBridge {
   conversations(): Conversation[]
   messages(conversationId: number): Message[]
   lastMessage(conversationId: number): Message | undefined
-  send(conversationId: number, text: string, opts?: { replyToId?: number; attachment?: string }): void
+  send(conversationId: number, text: string, opts?: { replyToId?: number; attachment?: string | File }): void
   edit(messageId: number, text: string): void
   remove(messageId: number): void
   react(messageId: number, emoji: string): void
@@ -59,6 +79,8 @@ export type Post = {
   authorId: number
   caption: string
   mediaUrl: string
+  /** Identifiant du média TModeler quand la publication contient un fichier. */
+  mediaId?: number
   /** Type du média (`image` ou `video`) ; absent si `mediaUrl` est vide. */
   mediaType?: 'image' | 'video'
   time: number
