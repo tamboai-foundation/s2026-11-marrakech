@@ -27,6 +27,6 @@ git checkout -b objectif-1/<prénom>-<tâche>
 Posez vos questions à votre Team Lead, puis à la formation (contact@tamboai.co).
 
 Test Git: Michael Angelo FONTUS
-- Test Git : Luke kamda
-- Test Git : Frank ENYIME
-- Test Git : Eraste KISSAMA MOUKOKO
+
+Test Git : Luke kamda
+Test Git : Frank ENYIME
