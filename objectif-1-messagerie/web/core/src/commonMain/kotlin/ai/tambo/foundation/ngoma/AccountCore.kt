@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalJsExport::class)
+@file:Suppress("UNUSED_PARAMETER", "UNUSED_VARIABLE")
 
 package ai.tambo.foundation.ngoma
 import ai.tambo.foundation.ngoma.models.*
@@ -10,7 +11,8 @@ import ai.tambo.tmodeler.tmodelerInit
 import kotlinx.datetime.*
 import kotlin.js.*
 
-object NGomaCore {
+// Legacy account API kept for compatibility. The active API is declared in NGomaCore.kt.
+object AccountCoreLegacy {
     const val DB_VERSION = 1
 
     private var ready = false
@@ -129,9 +131,9 @@ object NGomaCore {
 }
 
 @JsExport
-@JsName("ngomaInit")
+@JsName("accountInit")
 fun AccountInit(dbName: String): Boolean = try {
-    NGomaCore.init(dbName)
+    AccountCoreLegacy.init(dbName)
 } catch (_: Throwable) {
     false
 }
@@ -139,27 +141,27 @@ fun AccountInit(dbName: String): Boolean = try {
 @JsExport
 @JsName("signup")
 fun signup(username: String, ident: String, pass: String, join: String): String =
-    NGomaCore.signup(username, ident, pass, join)
+    AccountCoreLegacy.signup(username, ident, pass, join)
 
 @JsExport
 @JsName("login")
 fun login(ident: String, pass: String): String =
-    NGomaCore.login(ident, pass)
+    AccountCoreLegacy.login(ident, pass)
 
 @JsExport
 @JsName("delete0")
-fun delete(): String = NGomaCore.delete()
+fun delete(): String = AccountCoreLegacy.delete()
 
 @JsExport
 @JsName("update0")
 fun update(username: String, bio: String): String =
-    NGomaCore.update(username, bio)
+    AccountCoreLegacy.update(username, bio)
 
 @JsExport
 @JsName("users")
-fun users(): Unit = NGomaCore.users()
+fun users(): Unit = AccountCoreLegacy.users()
 
 @JsExport
 @JsName("user")
-fun user(): Unit = NGomaCore.user()
+fun user(): Unit = AccountCoreLegacy.user()
 

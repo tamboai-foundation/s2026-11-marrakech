@@ -66,7 +66,8 @@ private fun startOperation(operation: suspend () -> JsonElement): Double {
  */
 object NGomaCore {
     // Incrémenter pour repartir d'une base vide dans tous les navigateurs.
-    const val DB_VERSION = 1
+    // The Post/PostComment schema changed; use a fresh local store for this schema.
+    const val DB_VERSION = 2
 
     private var ready = false
 

@@ -209,7 +209,7 @@ export class TModelerVideoBridge implements VideoBridge {
     }))
     this.mutatePost(postId, async (remoteId, actorId) => {
       if (!await this.api.togglePostLike(remoteId, actorId)) throw new Error('Le like n’a pas pu être enregistré.')
-    })
+    }, false)
   }
 
   comments(postId: number): PostComment[] {
@@ -423,7 +423,11 @@ export class TModelerVideoBridge implements VideoBridge {
     }
   }
 
-  private mutatePost(postId: number, operation: (remoteId: number, userId: number) => Promise<void>) {
+  private mutatePost(
+    postId: number,
+    operation: (remoteId: number, userId: number) => Promise<void>,
+    reloadAfterSuccess = true,
+  ) {
     const userId = this.currentUserId
     const sessionVersion = this.sessionVersion
     if (userId <= 0) return
@@ -431,7 +435,7 @@ export class TModelerVideoBridge implements VideoBridge {
       const remoteId = await this.resolvePostId(postId)
       if (!this.isCurrent(sessionVersion, userId)) return
       await operation(remoteId, userId)
-      if (this.isCurrent(sessionVersion, userId)) await this.reloadPosts()
+      if (reloadAfterSuccess && this.isCurrent(sessionVersion, userId)) await this.reloadPosts()
     })().catch((error: unknown) => {
       if (this.isCurrent(sessionVersion, userId)) void this.reloadPosts().catch((reloadError: unknown) => this.report(reloadError))
       this.report(error)
