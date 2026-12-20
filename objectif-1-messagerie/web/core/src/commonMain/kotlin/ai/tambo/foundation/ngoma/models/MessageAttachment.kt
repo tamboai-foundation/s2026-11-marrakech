@@ -1,3 +1,5 @@
+@file:Suppress("RUNTIME_ANNOTATION_NOT_SUPPORTED")
+
 package ai.tambo.foundation.ngoma.models
 
 import ai.tambo.tmodeler.field.common.IntField
